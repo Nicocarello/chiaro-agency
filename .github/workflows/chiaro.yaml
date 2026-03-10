@@ -1,23 +1,45 @@
-name: Deploy Chiaro Landing
+# Nombre del flujo de trabajo
+name: Deploy CHIARO to Pages
+
 on:
+  # Se ejecuta cuando haces push a la rama principal (main)
   push:
-    branches: [ main ]
+    branches: ["main"]
+
+  # Permite ejecutar este flujo manualmente desde la pestaña Actions
+  workflow_dispatch:
+
+# Establece los permisos del GITHUB_TOKEN para permitir el despliegue en GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Permite solo un despliegue a la vez
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
-  build-and-deploy:
+  # Trabajo de despliegue
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps: deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # Esto asegura que el bot pueda escribir en gh-pages
     steps:
       - name: Checkout
-        uses: actions/checkout@v4 # Actualizado a v4
-
-      - name: Inyectar Secretos en el HTML
-        run: |
-          # Usamos | como delimitador por si la API Key tiene caracteres raros
-          index.html
+        uses: actions/checkout@v4
+      
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+      
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Sube todo el contenido del repositorio
+          path: '.'
           
       - name: Deploy to GitHub Pages
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          folder: . 
-          branch: gh-pages
+        id: deployment
+        uses: actions/deploy-pages@v4
